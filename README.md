@@ -1,81 +1,90 @@
-# Mühendislik Hesap Aracı (Python)
+# Engineering Calculator
 
-Bu dönemki derslerin hesaplarını yapan, menülü bir Python programı ve aynı zamanda
-kendi kodunda kullanabileceğin bir kütüphane. **Kâğıtta çözdüğün sorunun sonucunu kontrol etmek** için ideal.
+*[Türkçe](README.tr.md)*
 
-| Modül | Ders | Neler var |
-|---|---|---|
-| `kiris.py` | Statik – Mukavemet | Basit mesnetli / konsol / çıkmalı kiriş; tekil, yayılı ve moment yükleri; mesnet tepkileri, **kesme ve moment diyagramı**, dikdörtgen / daire / boru / I profil kesit, eğilme gerilmesi, emniyet katsayısı, **sehim (elastik eğri)** |
-| `dif_denklem.py` | Diferansiyel Denklemler | 1. mertebe lineer analitik çözüm; 2. mertebe sabit katsayılı denklemde karakteristik kökler, **aşırı / kritik / az sönümlü** ayrımı, ωn ve ζ; **Euler ve RK4** sayısal çözüm; zorlanmış titreşim |
-| `istatistik.py` | Olasılık ve İstatistik | Ortalama, medyan, mod, varyans, çeyrekler; binom, Poisson, geometrik, hipergeometrik, normal, üstel; **t tablosu**; güven aralığı (z / t), oran için güven aralığı, z testi, doğrusal regresyon |
-| `devre.py` | Elektronik | Seri / paralel, yüklü gerilim bölücü, **standart dirençlerle bölücü tasarımı**, LED direnci, RC / RL, RLC rezonans, op-amp kazancı, **renk kodu** çözme ve üretme |
+A menu-driven Python program for the calculations from my second-year courses: statics and strength of
+materials, differential equations, probability and statistics, and electronics. I mostly use it to check
+answers I worked out on paper, since a wrong sign in a beam problem is easy to miss. It can also be imported
+as a small library.
 
-Hesaplar sadece Python'un `math` modülüyle yapılır; grafikler için `matplotlib` gerekir.
+## What's in it
 
-## Kurulum ve çalıştırma
+- **Beams** (`beam.py`): simple, cantilever and overhanging beams with point, distributed and moment loads.
+  It gives the support reactions, shear force and bending moment diagrams, bending stress and safety factor for
+  rectangle, circle, tube and I-sections, and the deflection curve.
+- **Differential equations** (`ode.py`): analytical solutions for first-order linear and second-order
+  constant-coefficient equations, including whether a system is over, critically or underdamped (with ωn and ζ),
+  plus Euler and RK4 side by side and forced vibration.
+- **Statistics** (`stats.py`): descriptive statistics, binomial, Poisson, geometric, hypergeometric, normal and
+  exponential distributions, a built-in t table, confidence intervals, a z test and linear regression.
+- **Circuits** (`circuit.py`): series/parallel resistors, loaded voltage dividers, designing a divider from
+  standard resistor values, LED resistors, RC/RL, RLC resonance, op-amp gain, and resistor colour codes both ways.
+
+Everything is calculated with Python's `math` module; `matplotlib` is only needed for plots.
+
+## Running it
 
 ```bash
 pip install -r requirements.txt
-python -m muhendislik
+python -m engcalc
 ```
 
-Menüden konuyu seç, değerleri gir. Örnek oturum:
+Pick a topic from the menu and enter the values. A simply supported 4 m beam with 10 kN at 1.5 m and a
+100×200 mm rectangular steel section gives:
 
 ```
-== Ana menü ==
-  1) Kiriş analizi (statik-mukavemet)
-...
-Kiriş boyu L (m): 4
-...
 R_A = 6250.00 N   (x = 0.0)
-R_B = 3750.00 N   (x = 4)
-En büyük |M| = 9375.00 N·m  (x = 1.500 m)
+R_B = 3750.00 N   (x = 4.0)
+Largest |M| = 9375.00 N·m  (x = 1.500 m)
 σ_max = M·c/I = 14.06 MPa
-Emniyet katsayısı n = 16.71
-En büyük sehim = -0.920 mm
+Safety factor n = 16.71
+Largest deflection = -0.920 mm
 ```
 
-## Kütüphane olarak kullanmak
+As a library:
 
 ```python
-from muhendislik import kiris as K
+from engcalc import beam as B, ode as DE, circuit as C
 
-k = K.Kiris(L=6, yayili=[K.YayiliYuk(0, 6, 5000)], tekil=[K.TekilYuk(2, 8000)])
-print(k.tepkiler())                 # (R_A, R_B)
-print(k.maks_moment())              # (x, M)
-A, I, c = K.I_profil(0.1, 0.2, 0.0085, 0.0056)
-K.diyagram_ciz(k, E=200e9, I=I)     # kesme, moment ve sehim grafikleri
+b = B.Beam(L=6, distributed=[B.DistributedLoad(0, 6, 5000)], point=[B.PointLoad(2, 8000)])
+print(b.reactions())                # (R_A, R_B)
+A, I, c = B.i_section(0.1, 0.2, 0.0085, 0.0056)
+B.plot_diagrams(b, E=200e9, I=I)    # shear, moment and deflection plots
+
+r = DE.second_order(1, 0.5, 4, y0=1, v0=0)
+print(r.kind, r.wn, r.zeta)         # Underdamped oscillation (complex roots) 2.0 0.125
+
+C.from_color_code("yellow", "violet", "red", "gold")   # {'ohm': 4700, 'tolerance_%': 5}
 ```
 
-```python
-from muhendislik import dif_denklem as DD
-r = DD.ikinci_mertebe(1, 0.5, 4, y0=1, v0=0)
-print(r.tur, r.wn, r.zeta)          # Az sönümlü salınım, 2.0, 0.125
-print(r.formul)
-```
+The formulas and sign conventions are in [docs/formulas.md](docs/formulas.md).
 
-```python
-from muhendislik import istatistik as ST, devre as DV
-ST.ortalama_guven_araligi([12.1, 11.8, 12.4, 12.0, 11.9, 12.2], 0.95)
-DV.renk_kodundan("sarı", "mor", "kırmızı", "altın")   # {'ohm': 4700, 'tolerans_%': 5}
-```
+## The tricky parts
 
-## Testler
+- **Sign conventions.** Getting the moment from a couple load and the overhang of a beam to come out with the
+  right sign took more care than the maths itself. The convention is written at the top of `beam.py` and in the docs.
+- **Deflection without a formula table.** Instead of hard-coding the textbook cases, the program integrates
+  `EI·y'' = M(x)` numerically and applies the boundary conditions, so it works for any combination of loads.
+  The textbook cases are used as tests.
+- **Not using `eval` blindly.** In the differential equation menu you type `f(t, y)` yourself. The expression is
+  parsed first and only numbers, operators and functions like `sin`, `exp` and `sqrt` are allowed through
+  (`engcalc/expr.py`).
 
-27 test, sonuçları ders kitabındaki formüllerle karşılaştırır (ör. basit kirişte ortadan yük için
-sehim = PL³/48EI, yayılı yükte 5qL⁴/384EI, konsolda PL³/3EI; analitik ve RK4 çözümünün aynı çıkması).
+## Tests
 
 ```bash
 pip install pytest
 python -m pytest -v
 ```
 
-## Güvenlik notu
+27 tests compare the results with textbook formulas, for example PL³/48EI for a midspan load on a simple beam,
+5qL⁴/384EI for a distributed load and PL³/3EI for a cantilever, and check that the analytical and RK4
+solutions agree.
 
-Diferansiyel denklem menüsünde `f(t, y)` ifadesini sen yazıyorsun. Program bunu Python'un `eval`'ine
-doğrudan vermez: önce ayrıştırıp sadece sayılara, işlemlere ve `sin`, `exp`, `sqrt` gibi matematik
-fonksiyonlarına izin verir (`muhendislik/ifade.py`).
+## What's next
 
-## Formüller
+Statically indeterminate beams, a truss solver, and exporting a worked solution as a PDF.
 
-Kullanılan formüllerin açıklaması ve işaret kuralları: [`docs/formuller.md`](docs/formuller.md)
+---
+*This is a study project. I wrote it together with Claude, an AI assistant, and I'm using it to learn how
+each part works.*
