@@ -83,7 +83,3 @@ yayılı yük için 5qL⁴/384EI, konsol için PL³/3EI. Analitik ve RK4 çözü
 ## Sırada ne var?
 
 Hiperstatik kirişler, kafes sistem çözücü ve çözümü adım adım PDF olarak dışa aktarmak.
-
----
-*Bu bir öğrenme projesi. Claude adlı yapay zekâ asistanıyla birlikte yazdım ve her parçanın nasıl çalıştığını
-öğrenmek için kullanıyorum.*

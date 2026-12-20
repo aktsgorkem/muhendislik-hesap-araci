@@ -84,7 +84,3 @@ solutions agree.
 ## What's next
 
 Statically indeterminate beams, a truss solver, and exporting a worked solution as a PDF.
-
----
-*This is a study project. I wrote it together with Claude, an AI assistant, and I'm using it to learn how
-each part works.*
